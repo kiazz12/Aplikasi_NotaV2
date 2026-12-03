@@ -4,9 +4,10 @@ import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 're
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import { PlanUpgradeDialog } from '@/components/plan-upgrade-dialog'
+import { AccountMenu } from '@/components/account-menu'
 import {
   ArrowDownLeft, ArrowUpRight, BarChart3, Bell, CalendarDays, Check, ChevronDown,
-  CircleHelp, Download, FileImage, Filter, Home, LockKeyhole, LogOut, Plus, Search,
+  CircleHelp, Download, FileImage, Filter, Home, LockKeyhole, Plus, Search,
   ShieldCheck, Sparkles, TrendingUp, Upload, Wallet, X,
 } from 'lucide-react'
 
@@ -212,7 +213,23 @@ export default function LedgerApp() {
     const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' })); link.download = 'catatan-keuangan.csv'; link.click(); URL.revokeObjectURL(link.href)
   }
 
-  async function signOut() { await supabase.auth.signOut(); setUser(null); setSection('ringkasan') }
+  async function signOut() {
+    try {
+      const { error } = await supabase.auth.signOut()
+      if (error) {
+        setNotice('Tidak dapat keluar dari akun. Periksa koneksi, lalu coba lagi.')
+        return
+      }
+      setUser(null)
+      setTransactions([])
+      setProfiles({})
+      setSubscription(null)
+      setTrialAvailable(false)
+      setSection('ringkasan')
+    } catch {
+      setNotice('Tidak dapat keluar dari akun. Periksa koneksi, lalu coba lagi.')
+    }
+  }
 
   if (loading) return <main className="loading-screen"><div className="loading-mark"><Wallet size={24} /></div><p>Menyiapkan ruang keuanganmu…</p></main>
   if (!user) return (
@@ -229,8 +246,8 @@ export default function LedgerApp() {
         <button className={section === 'transaksi' ? 'nav-item active' : 'nav-item'} onClick={() => setSection('transaksi')}><CalendarDays size={17}/>Semua catatan<span className="nav-count">{transactions.length}</span></button>
         <button className={section === 'analitik' ? 'nav-item active' : 'nav-item'} onClick={() => isPremium ? setSection('analitik') : setPlanOpen(true)}><BarChart3 size={17}/>Analitik {isPremium ? <span className="mini-pro">PRO</span> : <LockKeyhole className="nav-lock" size={13}/>}</button>
         {isAdmin && <button className={section === 'admin' ? 'nav-item active' : 'nav-item'} onClick={() => setSection('admin')}><ShieldCheck size={17}/>Panel admin</button>}
-      </nav><div className="sidebar-spacer"/><div className={`plan-card ${isPremium ? 'plan-card-pro' : ''}`}><span className="plan-icon"><Sparkles size={17}/></span><div><strong>{isAdmin ? 'Akses admin' : isPremium ? 'Nota Pro' : 'Paket Gratis'}</strong><p>{isPremium ? 'Semua fitur terbuka' : `${remaining} transaksi tersisa bulan ini`}</p></div>{!isAdmin && <button aria-label={isPremium ? 'Kelola langganan Pro' : 'Lihat paket Pro'} onClick={() => setPlanOpen(true)}><ChevronDown size={16}/></button>}</div><button className="profile-row" onClick={signOut}><span className="avatar">{String(user.user_metadata?.display_name ?? user.email ?? 'N').charAt(0).toUpperCase()}</span><span className="profile-copy"><strong>{String(user.user_metadata?.display_name ?? user.email?.split('@')[0])}</strong><small>{user.email}</small></span><LogOut size={16}/></button></aside>
-      <section className="main-panel"><header className="topbar"><div><span className="eyebrow">RUANG KEUANGAN</span><span className="topbar-date">{new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}</span></div><div className="top-actions"><button className="icon-button" aria-label="Bantuan" onClick={() => setNotice('Pilih pemasukan atau pengeluaran untuk mulai mencatat.') }><CircleHelp size={18}/></button><span className="avatar top-avatar">{String(user.user_metadata?.display_name ?? user.email ?? 'N').charAt(0).toUpperCase()}</span></div></header>
+      </nav><div className="sidebar-spacer"/><div className={`plan-card ${isPremium ? 'plan-card-pro' : ''}`}><span className="plan-icon"><Sparkles size={17}/></span><div><strong>{isAdmin ? 'Akses admin' : isPremium ? 'Nota Pro' : 'Paket Gratis'}</strong><p>{isPremium ? 'Semua fitur terbuka' : `${remaining} transaksi tersisa bulan ini`}</p></div>{!isAdmin && <button aria-label={isPremium ? 'Kelola langganan Pro' : 'Lihat paket Pro'} onClick={() => setPlanOpen(true)}><ChevronDown size={16}/></button>}</div><AccountMenu placement="sidebar" name={String(user.user_metadata?.display_name ?? user.email?.split('@')[0] ?? 'Akun')} email={user.email ?? ''} onSignOut={signOut} /></aside>
+      <section className="main-panel"><header className="topbar"><div><span className="eyebrow">RUANG KEUANGAN</span><span className="topbar-date">{new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}</span></div><div className="top-actions"><button className="icon-button" aria-label="Bantuan" onClick={() => setNotice('Pilih pemasukan atau pengeluaran untuk mulai mencatat.') }><CircleHelp size={18}/></button><AccountMenu placement="topbar" name={String(user.user_metadata?.display_name ?? user.email?.split('@')[0] ?? 'Akun')} email={user.email ?? ''} onSignOut={signOut} /></div></header>
         <div className="content-area">
           {notice && <div className="notice" role="status">{notice}<button aria-label="Tutup pemberitahuan" onClick={() => setNotice('')}><X size={16}/></button></div>}
           {section === 'ringkasan' && <><div className="page-heading"><div><span className="eyebrow">DASHBOARD</span><h1>Selamat datang, {String(user.user_metadata?.display_name ?? user.email?.split('@')[0])}<span className="heading-period">.</span></h1><p>Ini ringkasan kondisi keuanganmu bulan ini.</p></div><button className="outline-button date-pill"><CalendarDays size={15}/> {new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(new Date())}</button></div>

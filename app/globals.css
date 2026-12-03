@@ -102,12 +102,28 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .plan-card strong { font-size: 11px; }
 .plan-card p { margin-top: 2px; color: var(--muted-ink); font-size: 10px; }
 .plan-card > button { display: grid; place-items: center; width: 28px; height: 28px; margin-left: auto; border: 0; border-radius: 6px; background: transparent; cursor: pointer; }
-.profile-row { display: flex; align-items: center; gap: 10px; margin-top: 13px; padding: 11px 7px 2px; border: 0; border-top: 1px solid var(--line); background: transparent; text-align: left; cursor: pointer; }
+.account-menu { position: relative; }
+.account-menu-sidebar { margin-top: 13px; padding-top: 11px; border-top: 1px solid var(--line); }
+.profile-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 0 7px; border: 0; background: transparent; text-align: left; cursor: pointer; }
 .avatar { display: grid; place-items: center; width: 31px; height: 31px; flex: 0 0 auto; border-radius: 50%; background: rgba(44,168,136,.14); color: var(--brand); font-size: 12px; font-weight: 750; }
 .profile-copy { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .profile-copy strong { overflow: hidden; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .profile-copy small { overflow: hidden; color: var(--muted-ink); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
-.profile-row > svg { color: var(--muted-ink); }
+.account-menu-chevron { margin-left: auto; color: var(--muted-ink); transition: transform .16s ease; }
+.account-menu-chevron.is-open { transform: rotate(180deg); }
+.account-avatar-button { display: flex; align-items: center; gap: 3px; padding: 0; border: 0; border-radius: 20px; background: transparent; color: var(--muted-ink); cursor: pointer; }
+.account-avatar-button .avatar { width: 31px; height: 31px; }
+.account-menu-sidebar .account-menu-popover { position: absolute; bottom: calc(100% + 8px); left: 0; }
+.account-menu-topbar { display: none; }
+.account-menu-topbar .account-menu-popover { position: absolute; top: calc(100% + 8px); right: 0; }
+.account-menu-popover { z-index: 30; width: min(250px, calc(100vw - 32px)); padding: 7px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 12px 32px rgba(18,59,53,.14); }
+.account-menu-identity { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 9px 10px 11px; border-bottom: 1px solid var(--line); }
+.account-menu-identity strong, .account-menu-identity small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-menu-identity strong { color: var(--foreground); font-size: 12px; }
+.account-menu-identity small { color: var(--muted-ink); font-size: 10px; }
+.account-menu-logout { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 39px; margin-top: 5px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--foreground); text-align: left; font: inherit; font-size: 12px; cursor: pointer; }
+.account-menu-logout:hover { background: var(--canvas); }
+.profile-row:focus-visible, .account-avatar-button:focus-visible, .account-menu-logout:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .main-panel { display: flex; flex: 1; flex-direction: column; min-width: 0; margin-left: 244px; }
 .topbar { display: flex; align-items: center; justify-content: space-between; min-height: 69px; padding: 0 clamp(24px, 4vw, 58px); border-bottom: 1px solid var(--line); background: var(--surface); }
 .topbar .eyebrow { font-size: 9px; }
@@ -301,14 +317,15 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   .sidebar { position: static; display: flex; flex-direction: row; align-items: center; width: auto; height: 56px; padding: 0 17px; border-right: 0; border-bottom: 1px solid var(--line); }
   .sidebar > .brand { padding: 0; font-size: 20px; }
   .sidebar .brand-mark { width: 31px; height: 31px; }
-  .workspace-label, .side-nav, .sidebar-spacer, .plan-card, .profile-row { display: none; }
+  .workspace-label, .side-nav, .sidebar-spacer, .plan-card, .account-menu-sidebar { display: none; }
+  .account-menu-topbar { display: block; }
+  .account-menu-topbar .account-avatar-button .avatar { width: 28px; height: 28px; }
   .main-panel { min-height: calc(100vh - 125px); margin: 0; }
   .topbar { min-height: 49px; padding: 0 18px; border-bottom: 0; background: transparent; }
   .topbar .eyebrow { font-size: 8px; }
   .topbar-date { font-size: 9px; }
   .top-actions { gap: 8px; }
   .top-actions .icon-button { width: 30px; height: 30px; }
-  .top-avatar { width: 28px; height: 28px; }
   .content-area { padding: 16px 17px 24px; }
   .page-heading { align-items: flex-start; margin-bottom: 17px; }
   .page-heading h1 { margin-top: 6px; font-size: 25px; letter-spacing: -1.2px; }
