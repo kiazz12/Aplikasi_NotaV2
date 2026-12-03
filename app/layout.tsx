@@ -18,21 +18,8 @@ export const metadata: Metadata = {
     title: 'Nota',
   },
   icons: {
-    icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/icon.svg',
-        type: 'image/svg+xml',
-      },
-    ],
-    apple: '/apple-icon.png',
+    icon: [{ url: '/pwa-icon-512.png', type: 'image/png', sizes: '512x512' }],
+    apple: '/pwa-icon-512.png',
   },
 }
 
