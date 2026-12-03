@@ -102,7 +102,15 @@ export default function LedgerApp() {
 
   const acceptUser = useCallback(async (activeUser: User | null) => {
     setUser(activeUser)
-    if (!activeUser) { setTransactions([]); setSubscription(null); setTrialAvailable(false); setMonthlyUsageCount(0); setMonthlyReceiptCount(0); setLoading(false); return }
+    if (!activeUser) {
+      setTransactions([]); setSubscription(null); setTrialAvailable(false); setMonthlyUsageCount(0); setMonthlyReceiptCount(0); setLoading(false)
+      const query = new URLSearchParams(window.location.search)
+      if (query.get('auth') === 'error') {
+        setAuthMessage('Tautan konfirmasi tidak valid, sudah dipakai, atau kedaluwarsa. Minta tautan konfirmasi terbaru lalu buka melalui domain aplikasi ini.')
+        window.history.replaceState({}, '', window.location.pathname)
+      }
+      return
+    }
 
     const query = new URLSearchParams(window.location.search)
     if (query.get('billing') === 'cancelled') {
@@ -164,20 +172,31 @@ export default function LedgerApp() {
   async function handleAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setAuthBusy(true); setAuthMessage('')
-    if (authMode === 'signup') {
-      const { data, error } = await supabase.auth.signUp({ email, password, options: {
-        emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ?? `${window.location.origin}/auth/callback`,
-        data: { display_name: displayName.trim() },
-      } })
-      if (error) setAuthMessage(error.message.toLowerCase().includes('password') ? 'Gunakan kata sandi yang lebih kuat (minimal 6 karakter).' : 'Pendaftaran gagal. Periksa email dan coba lagi.')
-      else if (!data.session) setAuthMessage('Akun berhasil dibuat. Periksa email untuk konfirmasi, lalu masuk ke aplikasi.')
-      else await acceptUser(data.user as User)
-    } else {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-      if (error) setAuthMessage(error.message.toLowerCase().includes('confirm') ? 'Konfirmasi email Anda melalui tautan yang dikirim sebelum masuk.' : 'Email atau kata sandi tidak sesuai.')
-      else await acceptUser(data.user as User)
+    try {
+      if (authMode === 'signup') {
+        const configuredRedirect = process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL
+        const localRedirect = configuredRedirect && ['localhost', '127.0.0.1', '::1', '[::1]'].includes(new URL(configuredRedirect).hostname)
+        const currentOriginIsLocal = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(window.location.hostname)
+        const emailRedirectTo = localRedirect && !currentOriginIsLocal
+          ? `${window.location.origin}/auth/callback`
+          : configuredRedirect ?? `${window.location.origin}/auth/callback`
+        const { data, error } = await supabase.auth.signUp({ email, password, options: {
+          emailRedirectTo,
+          data: { display_name: displayName.trim() },
+        } })
+        if (error) setAuthMessage(error.message.toLowerCase().includes('password') ? 'Gunakan kata sandi yang lebih kuat (minimal 6 karakter).' : 'Pendaftaran gagal. Periksa email dan coba lagi.')
+        else if (!data.session) setAuthMessage('Akun berhasil dibuat. Periksa email untuk konfirmasi, lalu buka tautan dari email pada domain aplikasi ini.')
+        else await acceptUser(data.user as User)
+      } else {
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+        if (error) setAuthMessage(error.message.toLowerCase().includes('confirm') ? 'Konfirmasi email Anda melalui tautan terbaru yang dikirim sebelum masuk.' : 'Email atau kata sandi tidak sesuai.')
+        else await acceptUser(data.user as User)
+      }
+    } catch {
+      setAuthMessage('Koneksi bermasalah. Periksa jaringan lalu coba lagi.')
+    } finally {
+      setAuthBusy(false)
     }
-    setAuthBusy(false)
   }
 
   function openForm(selectedKind: EntryKind) {
@@ -191,20 +210,28 @@ export default function LedgerApp() {
     if (receipt && !isPremium && receiptCount >= 3) { setNotice('Batas 3 bukti transaksi gratis bulan ini sudah tercapai.'); setPlanOpen(true); return }
     setSaving(true)
     let receiptPath: string | null = null
-    if (receipt) {
-      if (!['image/jpeg', 'image/png', 'image/webp'].includes(receipt.type) || receipt.size > 5 * 1024 * 1024) { setNotice('Gunakan gambar JPG, PNG, atau WEBP maksimal 5 MB.'); setSaving(false); return }
-      receiptPath = `${user.id}/${crypto.randomUUID()}-${receipt.name.replace(/[^a-zA-Z0-9._-]/g, '-')}`
-      const { error: uploadError } = await supabase.storage.from('transaction-receipts').upload(receiptPath, receipt, { contentType: receipt.type, upsert: false })
-      if (uploadError) { setNotice('Bukti gagal diunggah. Periksa kuota paket dan coba kembali.'); setSaving(false); return }
+    let transactionSaved = false
+    try {
+      if (receipt) {
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(receipt.type) || receipt.size > 5 * 1024 * 1024) { setNotice('Gunakan gambar JPG, PNG, atau WEBP maksimal 5 MB.'); return }
+        receiptPath = `${user.id}/${crypto.randomUUID()}-${receipt.name.replace(/[^a-zA-Z0-9._-]/g, '-')}`
+        const { error: uploadError } = await supabase.storage.from('transaction-receipts').upload(receiptPath, receipt, { contentType: receipt.type, upsert: false })
+        if (uploadError) { setNotice('Bukti gagal diunggah. Periksa kuota paket dan coba kembali.'); return }
+      }
+      const { error } = await supabase.from('transactions').insert({ user_id: user.id, kind, amount: Number(amount), category, note: note.trim(), occurred_on: date, receipt_path: receiptPath })
+      if (error) {
+        if (receiptPath) await supabase.storage.from('transaction-receipts').remove([receiptPath])
+        setNotice(error.code === '42501' ? 'Batas paket gratis tercapai untuk bulan ini.' : 'Catatan gagal disimpan. Coba lagi.')
+      } else {
+        transactionSaved = true
+        setFormOpen(false); setNotice('Catatan berhasil disimpan.'); await Promise.all([loadData(user), loadUsage()])
+      }
+    } catch {
+      if (!transactionSaved && receiptPath) await supabase.storage.from('transaction-receipts').remove([receiptPath]).catch(() => undefined)
+      setNotice(transactionSaved ? 'Catatan tersimpan, tetapi daftar perlu dimuat ulang.' : 'Catatan gagal disimpan karena koneksi bermasalah. Coba lagi.')
+    } finally {
+      setSaving(false)
     }
-    const { error } = await supabase.from('transactions').insert({ user_id: user.id, kind, amount: Number(amount), category, note: note.trim(), occurred_on: date, receipt_path: receiptPath })
-    if (error) {
-      if (receiptPath) await supabase.storage.from('transaction-receipts').remove([receiptPath])
-      setNotice(error.code === '42501' ? 'Batas paket gratis tercapai untuk bulan ini.' : 'Catatan gagal disimpan. Coba lagi.')
-    } else {
-      setFormOpen(false); setNotice('Catatan berhasil disimpan.'); await Promise.all([loadData(user), loadUsage()])
-    }
-    setSaving(false)
   }
 
   async function exportCsv() {
