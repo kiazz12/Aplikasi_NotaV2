@@ -22,11 +22,11 @@
 :root {
   color-scheme: light;
   --brand: #123b35;
-  --accent: #2ca888;
+  --accent: #176b56;
   --canvas: #f3f7f5;
   --surface: #ffffff;
-  --muted-ink: #64736f;
-  --line: rgba(18, 59, 53, 0.11);
+  --muted-ink: #465651;
+  --line: rgba(18, 59, 53, 0.2);
   --background: var(--canvas);
   --foreground: var(--brand);
 }
@@ -401,3 +401,29 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   .transaction-amount strong { font-size: 8px; }
   .plan-compare { grid-template-columns: 1fr 1fr; }
 }
+
+.presentation-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 0 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--brand); font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.presentation-toggle:hover { border-color: var(--brand); }
+.presentation-toggle[aria-pressed="true"] { border-color: var(--brand); background: var(--brand); color: var(--surface); }
+.auth-story > .presentation-toggle { position: absolute; top: 18px; right: clamp(16px, 2vw, 28px); }
+.presentation-mode { --muted-ink: #263a34; --line: rgba(18, 59, 53, .28); --accent: #0b654f; }
+.auth-story .auth-copy h1 em, .auth-story .brand-dot, .balance-card .balance-icon { color: #79d6b7; }
+.presentation-mode * { font-size: max(16px, 1em) !important; }
+.presentation-mode h1 { font-size: clamp(2.25rem, 4vw, 3rem) !important; }
+.presentation-mode .auth-copy h1 { font-size: clamp(42px, 5.2vw, 66px) !important; }
+.presentation-mode .page-heading h1 { font-size: clamp(32px, 3.5vw, 42px) !important; }
+.presentation-mode h2 { font-size: 1.75rem !important; }
+.presentation-mode .brand { font-size: 1.5rem !important; }
+.presentation-mode .balance-card > strong { font-size: clamp(28px, 2.8vw, 38px) !important; }
+.presentation-mode .metric-card > strong { font-size: 1.5rem !important; }
+.presentation-mode .presentation-toggle { border-color: var(--brand); background: var(--brand); color: var(--surface); }
+@media (max-width: 760px) {
+  .presentation-toggle { min-width: 40px; min-height: 40px; padding: 0 10px; }
+  .presentation-toggle span { display: none; }
+  .auth-story > .presentation-toggle { top: 12px; right: 16px; }
+  .presentation-mode .mobile-nav { min-height: 78px; }
+  .presentation-mode .mobile-nav button { font-size: 14px !important; }
+}
+.auth-copy .eyebrow { color: rgba(255, 255, 255, .88); }
+.story-footer { color: rgba(255, 255, 255, .72); }
+.auth-story .note-check { border-color: rgba(255, 255, 255, .55); color: #79d6b7; }

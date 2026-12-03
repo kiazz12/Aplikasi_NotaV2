@@ -7,7 +7,7 @@ import { PlanUpgradeDialog } from '@/components/plan-upgrade-dialog'
 import { AccountMenu } from '@/components/account-menu'
 import {
   ArrowDownLeft, ArrowUpRight, BarChart3, Bell, CalendarDays, Check, ChevronDown,
-  CircleHelp, Download, FileImage, Filter, Home, LockKeyhole, Plus, Search,
+  CircleHelp, Download, FileImage, Filter, Home, LockKeyhole, Plus, Presentation, Search,
   ShieldCheck, Sparkles, TrendingUp, Upload, Wallet, X,
 } from 'lucide-react'
 
@@ -49,6 +49,7 @@ export default function LedgerApp() {
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [profiles, setProfiles] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(true)
+  const [presentationMode, setPresentationMode] = useState(false)
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -260,21 +261,21 @@ export default function LedgerApp() {
 
   if (loading) return <main className="loading-screen"><div className="loading-mark"><Wallet size={24} /></div><p>Menyiapkan ruang keuanganmu…</p></main>
   if (!user) return (
-    <main className="auth-shell">
-      <section className="auth-story"><a className="brand" href="#"><span className="brand-mark"><Wallet size={20}/></span>nota<span className="brand-dot">.</span></a><div className="auth-copy"><span className="eyebrow">CATAT. PAHAMI. BERTUMBUH.</span><h1>Uangmu, lebih<br/>mudah <em>dipahami.</em></h1><p>Satu tempat untuk mencatat pemasukan, pengeluaran, dan bukti transaksi tanpa ribet.</p><div className="auth-note"><span className="note-check"><Check size={15}/></span><span>{authMode === 'signup' ? 'Akun baru dapat mencoba Nota Pro gratis 7 hari.' : 'Catat dan pahami keuanganmu dengan lebih tenang.'}</span></div></div><div className="story-footer">KEUANGAN YANG TERASA LEBIH RINGAN.</div></section>
+    <main className={`auth-shell${presentationMode ? ' presentation-mode' : ''}`}>
+      <section className="auth-story"><a className="brand" href="#"><span className="brand-mark"><Wallet size={20}/></span>nota<span className="brand-dot">.</span></a><PresentationModeButton active={presentationMode} onToggle={() => setPresentationMode((active) => !active)}/><div className="auth-copy"><span className="eyebrow">CATAT. PAHAMI. BERTUMBUH.</span><h1>Uangmu, lebih<br/>mudah <em>dipahami.</em></h1><p>Satu tempat untuk mencatat pemasukan, pengeluaran, dan bukti transaksi tanpa ribet.</p><div className="auth-note"><span className="note-check"><Check size={15}/></span><span>{authMode === 'signup' ? 'Akun baru dapat mencoba Nota Pro gratis 7 hari.' : 'Catat dan pahami keuanganmu dengan lebih tenang.'}</span></div></div><div className="story-footer">KEUANGAN YANG TERASA LEBIH RINGAN.</div></section>
       <section className="auth-panel"><div className="auth-form-wrap"><span className="eyebrow">{authMode === 'login' ? 'SELAMAT DATANG KEMBALI' : 'MULAI PERJALANANMU'}</span><h2>{authMode === 'login' ? 'Masuk ke Nota' : 'Buat akun Nota'}</h2><p className="muted">{authMode === 'login' ? 'Kelola keuanganmu dengan lebih tenang.' : 'Mulai dengan paket gratis, lalu coba semua fitur Pro selama 7 hari.'}</p><form onSubmit={handleAuth} className="auth-form">{authMode === 'signup' && <label>Nama panggilan<input autoComplete="name" value={displayName} onChange={(event) => setDisplayName(event.target.value)} placeholder="Nama kamu" required maxLength={80}/></label>}<label>Email<input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="nama@email.com" required/></label><label>Kata sandi<input type="password" autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} minLength={6} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Minimal 6 karakter" required/></label>{authMessage && <p className="auth-message" role="status">{authMessage}</p>}<button className="primary-button full-button" disabled={authBusy}>{authBusy ? 'Mohon tunggu…' : authMode === 'login' ? 'Masuk' : 'Buat akun'}</button></form><p className="auth-switch">{authMode === 'login' ? 'Belum punya akun?' : 'Sudah punya akun?'} <button onClick={() => { setAuthMode(authMode === 'login' ? 'signup' : 'login'); setAuthMessage('') }}>{authMode === 'login' ? 'Daftar gratis' : 'Masuk'}</button></p><div className="secure-note"><LockKeyhole size={14}/> Data akun dan transaksi terlindungi</div></div></section>
     </main>
   )
 
   return (
-    <main className="app-shell">
+    <main className={`app-shell${presentationMode ? ' presentation-mode' : ''}`}>
       <aside className="sidebar"><a className="brand" href="#" onClick={(event) => { event.preventDefault(); setSection('ringkasan') }}><span className="brand-mark"><Wallet size={20}/></span>nota<span className="brand-dot">.</span></a><div className="workspace-label">RUANG KEUANGAN</div><nav className="side-nav" aria-label="Navigasi utama">
         <button className={section === 'ringkasan' ? 'nav-item active' : 'nav-item'} onClick={() => setSection('ringkasan')}><Home size={17}/>Ringkasan</button>
         <button className={section === 'transaksi' ? 'nav-item active' : 'nav-item'} onClick={() => setSection('transaksi')}><CalendarDays size={17}/>Semua catatan<span className="nav-count">{transactions.length}</span></button>
         <button className={section === 'analitik' ? 'nav-item active' : 'nav-item'} onClick={() => isPremium ? setSection('analitik') : setPlanOpen(true)}><BarChart3 size={17}/>Analitik {isPremium ? <span className="mini-pro">PRO</span> : <LockKeyhole className="nav-lock" size={13}/>}</button>
         {isAdmin && <button className={section === 'admin' ? 'nav-item active' : 'nav-item'} onClick={() => setSection('admin')}><ShieldCheck size={17}/>Panel admin</button>}
       </nav><div className="sidebar-spacer"/><div className={`plan-card ${isPremium ? 'plan-card-pro' : ''}`}><span className="plan-icon"><Sparkles size={17}/></span><div><strong>{isAdmin ? 'Akses admin' : isPremium ? 'Nota Pro' : 'Paket Gratis'}</strong><p>{isPremium ? 'Semua fitur terbuka' : `${remaining} transaksi tersisa bulan ini`}</p></div>{!isAdmin && <button aria-label={isPremium ? 'Kelola langganan Pro' : 'Lihat paket Pro'} onClick={() => setPlanOpen(true)}><ChevronDown size={16}/></button>}</div><AccountMenu placement="sidebar" name={String(user.user_metadata?.display_name ?? user.email?.split('@')[0] ?? 'Akun')} email={user.email ?? ''} onSignOut={signOut} /></aside>
-      <section className="main-panel"><header className="topbar"><div><span className="eyebrow">RUANG KEUANGAN</span><span className="topbar-date">{new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}</span></div><div className="top-actions"><button className="icon-button" aria-label="Bantuan" onClick={() => setNotice('Pilih pemasukan atau pengeluaran untuk mulai mencatat.') }><CircleHelp size={18}/></button><AccountMenu placement="topbar" name={String(user.user_metadata?.display_name ?? user.email?.split('@')[0] ?? 'Akun')} email={user.email ?? ''} onSignOut={signOut} /></div></header>
+      <section className="main-panel"><header className="topbar"><div><span className="eyebrow">RUANG KEUANGAN</span><span className="topbar-date">{new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}</span></div><div className="top-actions"><PresentationModeButton active={presentationMode} onToggle={() => setPresentationMode((active) => !active)}/><button className="icon-button" aria-label="Bantuan" onClick={() => setNotice('Pilih pemasukan atau pengeluaran untuk mulai mencatat.') }><CircleHelp size={18}/></button><AccountMenu placement="topbar" name={String(user.user_metadata?.display_name ?? user.email?.split('@')[0] ?? 'Akun')} email={user.email ?? ''} onSignOut={signOut} /></div></header>
         <div className="content-area">
           {notice && <div className="notice" role="status">{notice}<button aria-label="Tutup pemberitahuan" onClick={() => setNotice('')}><X size={16}/></button></div>}
           {section === 'ringkasan' && <><div className="page-heading"><div><span className="eyebrow">DASHBOARD</span><h1>Selamat datang, {String(user.user_metadata?.display_name ?? user.email?.split('@')[0])}<span className="heading-period">.</span></h1><p>Ini ringkasan kondisi keuanganmu bulan ini.</p></div><button className="outline-button date-pill"><CalendarDays size={15}/> {new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(new Date())}</button></div>
@@ -292,6 +293,22 @@ export default function LedgerApp() {
       {formOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setFormOpen(false) }}><section className="modal-card entry-modal" role="dialog" aria-modal="true" aria-labelledby="entry-title"><div className="modal-head"><div><span className="eyebrow">CATAT TRANSAKSI</span><h2 id="entry-title">Tambah catatan</h2></div><button className="icon-button" aria-label="Tutup" onClick={() => setFormOpen(false)}><X size={19}/></button></div><div className="kind-switch"><button className={kind === 'expense' ? 'kind-selected kind-expense' : ''} onClick={() => { setKind('expense'); setCategory(categories.expense[0]) }}><ArrowUpRight size={17}/>Pengeluaran</button><button className={kind === 'income' ? 'kind-selected kind-income' : ''} onClick={() => { setKind('income'); setCategory(categories.income[0]) }}><ArrowDownLeft size={17}/>Pemasukan</button></div><form className="entry-form" onSubmit={saveTransaction}><label>Jumlah transaksi<div className="amount-input"><span>Rp</span><input inputMode="numeric" type="number" min="1" step="1" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0" required/></div></label><div className="form-two"><label>Kategori<select value={category} onChange={(event) => setCategory(event.target.value)}>{categories[kind].map((item) => <option key={item}>{item}</option>)}</select></label><label>Tanggal<input type="date" value={date} onChange={(event) => setDate(event.target.value)} required/></label></div><label>Catatan <span className="optional">(opsional)</span><input value={note} onChange={(event) => setNote(event.target.value)} placeholder={kind === 'expense' ? 'Contoh: Makan siang' : 'Contoh: Gaji bulan Desember'} maxLength={240}/></label><label className="upload-label">Bukti transaksi <span className="optional">{isPremium ? '(maks. 5 MB)' : `(${Math.max(0, 3 - receiptCount)} tersisa bulan ini)`}</span><span className="upload-box"><Upload size={18}/><span>{receipt ? receipt.name : 'Pilih foto atau tarik ke sini'}<small>JPG, PNG, WEBP · Maks. 5 MB</small></span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setReceipt(event.target.files?.[0] ?? null)} aria-label="Unggah foto bukti transaksi"/></span></label>{!isPremium && receiptCount >= 3 && <p className="limit-hint">Kuota bukti gratis habis. <button type="button" onClick={() => setPlanOpen(true)}>Lihat Nota Pro</button></p>}<button className="primary-button full-button" disabled={saving}>{saving ? 'Menyimpan…' : 'Simpan catatan'}</button></form></section></div>}
       {planOpen && <PlanUpgradeDialog isPremium={isPremium} subscription={subscription} trialAvailable={trialAvailable} onClose={() => setPlanOpen(false)} />}
     </main>
+  )
+}
+
+function PresentationModeButton({ active, onToggle }: { active: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      className="presentation-toggle"
+      aria-pressed={active}
+      aria-label={active ? 'Matikan mode presentasi' : 'Aktifkan mode presentasi'}
+      title={active ? 'Matikan mode presentasi' : 'Aktifkan mode presentasi'}
+      onClick={onToggle}
+    >
+      <Presentation size={17} aria-hidden="true" />
+      <span>{active ? 'Presentasi aktif' : 'Mode presentasi'}</span>
+    </button>
   )
 }
 
