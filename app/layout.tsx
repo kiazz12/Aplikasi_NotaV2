@@ -1,5 +1,6 @@
 import { Analytics } from '@vercel/analytics/next'
 import { Geist, Geist_Mono } from 'next/font/google'
+import { PwaInstallPrompt } from '@/components/pwa-install-prompt'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
 
@@ -10,6 +11,12 @@ export const metadata: Metadata = {
   title: 'Nota — Catatan Keuanganmu',
   description: 'Catat pemasukan, pengeluaran, dan bukti transaksi dalam satu ruang keuangan yang sederhana.',
   generator: 'v0.app',
+  applicationName: 'Nota',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'Nota',
+  },
   icons: {
     icon: [
       {
@@ -43,6 +50,7 @@ export default function RootLayout({
     <html lang="id" className="bg-background">
       <body className={`${geist.variable} ${geistMono.variable} font-sans antialiased`}>
         {children}
+        <PwaInstallPrompt />
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
