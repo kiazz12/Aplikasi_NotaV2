@@ -105,7 +105,12 @@ export default function LedgerApp() {
     if (!activeUser) {
       setTransactions([]); setSubscription(null); setTrialAvailable(false); setMonthlyUsageCount(0); setMonthlyReceiptCount(0); setLoading(false)
       const query = new URLSearchParams(window.location.search)
-      if (query.get('auth') === 'error') {
+      if (query.get('auth') === 'confirmed') {
+        setAuthMode('login')
+        setAuthMessage('Email berhasil diverifikasi. Silakan masuk dengan akun Anda.')
+        window.history.replaceState({}, '', window.location.pathname)
+      } else if (query.get('auth') === 'error') {
+        setAuthMode('login')
         setAuthMessage('Tautan konfirmasi tidak valid, sudah dipakai, atau kedaluwarsa. Minta tautan konfirmasi terbaru lalu buka melalui domain aplikasi ini.')
         window.history.replaceState({}, '', window.location.pathname)
       }
@@ -174,18 +179,13 @@ export default function LedgerApp() {
     setAuthBusy(true); setAuthMessage('')
     try {
       if (authMode === 'signup') {
-        const configuredRedirect = process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL
-        const localRedirect = configuredRedirect && ['localhost', '127.0.0.1', '::1', '[::1]'].includes(new URL(configuredRedirect).hostname)
-        const currentOriginIsLocal = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(window.location.hostname)
-        const emailRedirectTo = localRedirect && !currentOriginIsLocal
-          ? `${window.location.origin}/auth/callback`
-          : configuredRedirect ?? `${window.location.origin}/auth/callback`
+        const emailRedirectTo = process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ?? `${window.location.origin}/auth/callback`
         const { data, error } = await supabase.auth.signUp({ email, password, options: {
           emailRedirectTo,
           data: { display_name: displayName.trim() },
         } })
         if (error) setAuthMessage(error.message.toLowerCase().includes('password') ? 'Gunakan kata sandi yang lebih kuat (minimal 6 karakter).' : 'Pendaftaran gagal. Periksa email dan coba lagi.')
-        else if (!data.session) setAuthMessage('Akun berhasil dibuat. Periksa email untuk konfirmasi, lalu buka tautan dari email pada domain aplikasi ini.')
+        else if (!data.session) setAuthMessage('Akun berhasil dibuat. Buka tautan konfirmasi di email untuk memverifikasi akun, lalu Anda akan diarahkan ke halaman masuk.')
         else await acceptUser(data.user as User)
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({ email, password })
