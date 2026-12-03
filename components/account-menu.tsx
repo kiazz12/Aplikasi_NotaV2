@@ -63,16 +63,16 @@ export function AccountMenu({ name, email, placement, onSignOut }: AccountMenuPr
         )}
         <ChevronDown aria-hidden="true" className={isOpen ? 'account-menu-chevron is-open' : 'account-menu-chevron'} size={15} />
       </button>
+      <button className="account-menu-logout-direct" type="button" aria-label="Keluar dari akun" onClick={handleSignOut}>
+        <LogOut aria-hidden="true" size={16} />
+        {placement === 'topbar' ? 'Keluar' : 'Keluar dari akun'}
+      </button>
       {isOpen && (
         <div className="account-menu-popover" id={menuId}>
           <div className="account-menu-identity">
             <strong>{name}</strong>
             <small>{email}</small>
           </div>
-          <button className="account-menu-logout" type="button" onClick={handleSignOut}>
-            <LogOut aria-hidden="true" size={16} />
-            Keluar dari akun
-          </button>
         </div>
       )}
     </div>
