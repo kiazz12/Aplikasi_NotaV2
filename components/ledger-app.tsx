@@ -185,7 +185,17 @@ export default function LedgerApp() {
           emailRedirectTo,
           data: { display_name: displayName.trim() },
         } })
-        if (error) setAuthMessage(error.message.toLowerCase().includes('password') ? 'Gunakan kata sandi yang lebih kuat (minimal 6 karakter).' : 'Pendaftaran gagal. Periksa email dan coba lagi.')
+        if (error) {
+          const errorCode = error.code?.toLowerCase() ?? ''
+          const errorMessage = error.message.toLowerCase()
+          if (errorCode.includes('rate_limit') || errorMessage.includes('rate limit')) {
+            setAuthMessage('Pengiriman email sedang mencapai batas sementara. Tunggu beberapa menit sebelum mencoba daftar lagi.')
+          } else if (errorMessage.includes('password')) {
+            setAuthMessage('Gunakan kata sandi yang lebih kuat (minimal 6 karakter).')
+          } else {
+            setAuthMessage('Pendaftaran gagal. Periksa email dan coba lagi.')
+          }
+        }
         else if (!data.session) setAuthMessage('Akun berhasil dibuat. Buka tautan konfirmasi di email untuk memverifikasi akun, lalu Anda akan diarahkan ke halaman masuk.')
         else await acceptUser(data.user as User)
       } else {
