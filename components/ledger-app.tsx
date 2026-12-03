@@ -134,9 +134,8 @@ export default function LedgerApp() {
       window.history.replaceState({}, '', window.location.pathname)
     }
 
-    const { data: profile } = await supabase.from('profiles').select('id').eq('id', activeUser.id).maybeSingle()
-    if (!profile) await supabase.from('profiles').insert({ id: activeUser.id, display_name: String(activeUser.user_metadata?.display_name ?? activeUser.email?.split('@')[0] ?? '') })
-    const [{ data: currentSubscription }, { data: subscriptionHistory, error: subscriptionHistoryError }] = await Promise.all([
+    const [{ data: profile }, { data: currentSubscription }, { data: subscriptionHistory, error: subscriptionHistoryError }] = await Promise.all([
+      supabase.from('profiles').select('id').eq('id', activeUser.id).maybeSingle(),
       supabase
         .from('subscriptions')
         .select('plan_interval,status,current_period_end,cancel_at_period_end')
@@ -147,6 +146,7 @@ export default function LedgerApp() {
         .maybeSingle(),
       supabase.from('subscriptions').select('id').eq('user_id', activeUser.id).limit(1).maybeSingle(),
     ])
+    if (!profile) await supabase.from('profiles').insert({ id: activeUser.id, display_name: String(activeUser.user_metadata?.display_name ?? activeUser.email?.split('@')[0] ?? '') })
     setSubscription(currentSubscription as Subscription | null)
     setTrialAvailable(!subscriptionHistoryError && !subscriptionHistory && activeUser.app_metadata?.tier !== 'premium' && activeUser.app_metadata?.role !== 'admin')
     await Promise.all([loadData(activeUser), loadUsage()])

@@ -31,29 +31,27 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Akun ini sudah memiliki akses Pro.' }, { status: 409 })
   }
 
-  const { data: activeSubscription } = await supabase
-    .from('subscriptions')
-    .select('id')
-    .eq('user_id', user.id)
-    .in('status', ['active', 'trialing', 'past_due'])
-    .gt('current_period_end', new Date().toISOString())
-    .limit(1)
-    .maybeSingle()
+  const [{ data: activeSubscription, error: activeError }, { data: priorSubscription, error: historyError }] = await Promise.all([
+    supabase
+      .from('subscriptions')
+      .select('id')
+      .eq('user_id', user.id)
+      .in('status', ['active', 'trialing', 'past_due'])
+      .gt('current_period_end', new Date().toISOString())
+      .limit(1)
+      .maybeSingle(),
+    supabase.from('subscriptions').select('id').eq('user_id', user.id).limit(1).maybeSingle(),
+  ])
+
+  if (activeError || historyError) {
+    return NextResponse.json({ error: 'Status uji coba belum dapat diperiksa. Coba lagi sebentar.' }, { status: 503 })
+  }
 
   if (activeSubscription) {
     return NextResponse.json({ error: 'Paket Pro Anda masih aktif.' }, { status: 409 })
   }
 
-  const { data: priorSubscription, error: historyError } = await supabase
-    .from('subscriptions')
-    .select('id')
-    .eq('user_id', user.id)
-    .limit(1)
-    .maybeSingle()
-
-  if (historyError) {
-    return NextResponse.json({ error: 'Status uji coba belum dapat diperiksa. Coba lagi sebentar.' }, { status: 503 })
-  }
+  const trialAvailable = !priorSubscription
 
   try {
     const origin = new URL(request.url).origin
@@ -77,7 +75,7 @@ export async function POST(request: Request) {
       metadata: { userId: user.id, planInterval: plan.interval },
       subscription_data: {
         metadata: { userId: user.id, planInterval: plan.interval },
-        ...(priorSubscription ? {} : { trial_period_days: 7 }),
+        ...(trialAvailable ? { trial_period_days: 7 } : {}),
       },
       success_url: `${origin}/?billing=success&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/?billing=cancelled`,
