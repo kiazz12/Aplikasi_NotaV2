@@ -1,43 +1,43 @@
-import { handleUpload, type HandleUploadBody } from '@vercel/blob/client'
-import { NextResponse, type NextRequest } from 'next/server'
-import {
-  assertReceiptUploadAllowed,
-  getReceiptSession,
-  isReceiptPathForUser,
-  isSameOriginMutation,
-  ReceiptAccessError,
-} from '@/lib/receipts/server'
+import { NextResponse } from 'next/server'
+import { put } from '@vercel/blob'
+import { getSessionUser } from '@/lib/auth'
 
-export async function POST(request: NextRequest) {
+const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
+const MAX_BYTES = 5 * 1024 * 1024
+
+export async function POST(request: Request) {
+  const user = await getSessionUser()
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
   try {
-    const body: HandleUploadBody = await request.json()
-    const response = await handleUpload({
-      body,
-      request,
-      onBeforeGenerateToken: async (pathname) => {
-        if (!isSameOriginMutation(request)) throw new ReceiptAccessError(403)
-        const { supabase, user } = await getReceiptSession()
-        if (!user) throw new ReceiptAccessError(401)
-        if (!isReceiptPathForUser(pathname, user.id)) throw new ReceiptAccessError(403)
-        await assertReceiptUploadAllowed(supabase, user)
+    const form = await request.formData()
+    const file = form.get('file')
+    if (!(file instanceof File)) {
+      return NextResponse.json({ error: 'File bukti transaksi wajib diunggah.' }, { status: 400 })
+    }
 
-        return {
-          allowedContentTypes: ['image/jpeg', 'image/png', 'image/webp'],
-          maximumSizeInBytes: 5 * 1024 * 1024,
-          validUntil: Date.now() + 5 * 60 * 1000,
-        }
-      },
+    if (!ALLOWED_TYPES.has(file.type)) {
+      return NextResponse.json({ error: 'Tipe file harus JPG, PNG, atau WEBP.' }, { status: 400 })
+    }
+    if (file.size > MAX_BYTES) {
+      return NextResponse.json({ error: 'Ukuran file maksimal 5 MB.' }, { status: 400 })
+    }
+
+    const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
+    const path = `receipts/${user.id}/${crypto.randomUUID()}.${ext}`
+
+    const blob = await put(path, file, {
+      access: 'public',
+      contentType: file.type,
+      addRandomSuffix: false,
     })
 
-    return NextResponse.json(response)
+    return NextResponse.json({ url: blob.url, name: file.name })
   } catch (error) {
-    if (error instanceof ReceiptAccessError) {
-      return NextResponse.json(
-        { error: 'Tidak diizinkan mengunggah bukti transaksi.' },
-        { status: error.status },
-      )
+    const message = error instanceof Error ? error.message : ''
+    if (message.includes('BLOB_READ_WRITE_TOKEN')) {
+      return NextResponse.json({ error: 'Konfigurasi Vercel Blob belum lengkap (BLOB_READ_WRITE_TOKEN).' }, { status: 500 })
     }
-    console.error('Receipt upload token request failed:', error)
-    return NextResponse.json({ error: 'Unggahan bukti transaksi gagal.' }, { status: 400 })
+    return NextResponse.json({ error: 'Gagal mengunggah bukti transaksi.' }, { status: 500 })
   }
 }

@@ -6,16 +6,19 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "db:schema": "node scripts/apply-schema.mjs",
+    "db:seed": "node scripts/seed-demo.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",
-    "@supabase/ssr": "^0.12.7",
-    "@supabase/supabase-js": "^2.120.0",
+    "@neondatabase/serverless": "^1.2.2",
     "@vercel/analytics": "1.6.1",
     "@vercel/blob": "^2.9.0",
+    "bcryptjs": "^3.0.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "jose": "^6.3.1",
     "lucide-react": "^1.16.0",
     "next": "16.4.6",
     "react": "^19",

@@ -5,10 +5,10 @@ import { Check, LockKeyhole, Sparkles, X } from 'lucide-react'
 import { PRO_PLANS } from '@/lib/products'
 
 type Subscription = {
-  plan_interval: 'month' | 'year'
+  plan_interval?: 'month' | 'year'
   status: string
   current_period_end: string | null
-  cancel_at_period_end: boolean
+  cancel_at_period_end?: boolean
 }
 
 export function PlanUpgradeDialog({
