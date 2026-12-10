@@ -10,7 +10,6 @@ const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono'
 export const metadata: Metadata = {
   title: 'Nota — Catatan Keuanganmu',
   description: 'Catat pemasukan, pengeluaran, dan bukti transaksi dalam satu ruang keuangan yang sederhana.',
-  generator: 'v0.app',
   applicationName: 'Nota',
   appleWebApp: {
     capable: true,
