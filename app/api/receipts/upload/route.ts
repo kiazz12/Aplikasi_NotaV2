@@ -1,30 +1,41 @@
-import { NextResponse } from 'next/server'
 import { put } from '@vercel/blob'
+import { NextResponse, type NextRequest } from 'next/server'
 import { getSessionUser } from '@/lib/auth'
 
-const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
-const MAX_BYTES = 5 * 1024 * 1024
+const MAX_FILE_SIZE = 5 * 1024 * 1024
+const ALLOWED_TYPES = new Map<string, string>([
+  ['image/jpeg', 'jpg'],
+  ['image/png', 'png'],
+  ['image/webp', 'webp'],
+])
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   const user = await getSessionUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
+  if (!process.env.BLOB_READ_WRITE_TOKEN?.trim()) {
+    return NextResponse.json({ error: 'Penyimpanan bukti (Vercel Blob) belum dikonfigurasi.' }, { status: 500 })
+  }
+
   try {
-    const form = await request.formData()
-    const file = form.get('file')
+    const formData = await request.formData()
+    const file = formData.get('file')
+
     if (!(file instanceof File)) {
-      return NextResponse.json({ error: 'File bukti transaksi wajib diunggah.' }, { status: 400 })
+      return NextResponse.json({ error: 'Bukti transaksi wajib berupa gambar.' }, { status: 400 })
     }
 
     if (!ALLOWED_TYPES.has(file.type)) {
-      return NextResponse.json({ error: 'Tipe file harus JPG, PNG, atau WEBP.' }, { status: 400 })
-    }
-    if (file.size > MAX_BYTES) {
-      return NextResponse.json({ error: 'Ukuran file maksimal 5 MB.' }, { status: 400 })
+      return NextResponse.json({ error: 'Format bukti harus JPG, PNG, atau WEBP.' }, { status: 400 })
     }
 
-    const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
-    const path = `receipts/${user.id}/${crypto.randomUUID()}.${ext}`
+    if (file.size <= 0 || file.size > MAX_FILE_SIZE) {
+      return NextResponse.json({ error: 'Ukuran bukti maksimal 5 MB.' }, { status: 400 })
+    }
+
+    const ext = ALLOWED_TYPES.get(file.type) || 'jpg'
+    const safeName = (file.name || `receipt.${ext}`).replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80)
+    const path = `receipts/${user.id}/${crypto.randomUUID()}-${safeName}`
 
     const blob = await put(path, file, {
       access: 'public',
@@ -32,12 +43,9 @@ export async function POST(request: Request) {
       addRandomSuffix: false,
     })
 
-    return NextResponse.json({ url: blob.url, name: file.name })
+    return NextResponse.json({ url: blob.url, name: safeName })
   } catch (error) {
-    const message = error instanceof Error ? error.message : ''
-    if (message.includes('BLOB_READ_WRITE_TOKEN')) {
-      return NextResponse.json({ error: 'Konfigurasi Vercel Blob belum lengkap (BLOB_READ_WRITE_TOKEN).' }, { status: 500 })
-    }
-    return NextResponse.json({ error: 'Gagal mengunggah bukti transaksi.' }, { status: 500 })
+    console.error('Receipt upload failed:', error)
+    return NextResponse.json({ error: 'Bukti transaksi gagal diunggah. Coba lagi.' }, { status: 500 })
   }
 }

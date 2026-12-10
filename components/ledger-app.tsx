@@ -21,7 +21,7 @@ type Transaction = {
   created_at: string
   display_name?: string | null
 }
-type User = { id: string; email: string; display_name: string; role: 'user' | 'admin' }
+type User = { id: string; email: string; display_name: string; role: 'user' }
 type Subscription = { plan_interval?: 'month' | 'year'; plan?: string; status: string; current_period_end: string | null; cancel_at_period_end?: boolean }
 type EntryKind = 'income' | 'expense'
 
@@ -69,7 +69,7 @@ export default function LedgerApp() {
   const [displayName, setDisplayName] = useState('')
   const [authMessage, setAuthMessage] = useState('')
   const [authBusy, setAuthBusy] = useState(false)
-  const [section, setSection] = useState<'ringkasan' | 'transaksi' | 'analitik' | 'admin'>('ringkasan')
+  const [section, setSection] = useState<'ringkasan' | 'transaksi' | 'analitik'>('ringkasan')
   const [kind, setKind] = useState<EntryKind>('expense')
   const [formOpen, setFormOpen] = useState(false)
   const [planOpen, setPlanOpen] = useState(false)
@@ -88,9 +88,8 @@ export default function LedgerApp() {
   const [monthlyReceiptCount, setMonthlyReceiptCount] = useState(0)
   const syncedCheckoutSession = useRef<string | null>(null)
 
-  const isAdmin = user?.role === 'admin'
   const isSubscriptionActive = Boolean(subscription && ['active', 'trialing', 'past_due'].includes(subscription.status) && subscription.current_period_end && Date.parse(subscription.current_period_end) > Date.now())
-  const isPremium = isAdmin || isSubscriptionActive
+  const isPremium = isSubscriptionActive
 
   const loadDashboard = useCallback(async (activeUser: User) => {
     const [summary, txResult] = await Promise.all([
@@ -101,15 +100,7 @@ export default function LedgerApp() {
     setMonthlyUsageCount(Number(summary.monthlyUsage?.transactionsCount ?? 0))
     setMonthlyReceiptCount(Number(summary.monthlyUsage?.receiptCount ?? 0))
     setTransactions((txResult.transactions ?? []).map((item) => ({ ...item, amount: Number(item.amount) })))
-    if (activeUser.role === 'admin') {
-      const map: Record<string, string> = {}
-      for (const item of txResult.transactions ?? []) {
-        if (item.user_id && item.display_name) map[item.user_id] = item.display_name
-      }
-      setProfiles(map)
-    } else {
-      setProfiles({})
-    }
+    setProfiles({})
   }, [])
 
   const acceptUser = useCallback(async (activeUser: User | null) => {
@@ -298,8 +289,8 @@ export default function LedgerApp() {
         <button className={section === 'ringkasan' ? 'nav-item active' : 'nav-item'} onClick={() => setSection('ringkasan')}><Home size={17}/>Ringkasan</button>
         <button className={section === 'transaksi' ? 'nav-item active' : 'nav-item'} onClick={() => setSection('transaksi')}><CalendarDays size={17}/>Semua catatan<span className="nav-count">{transactions.length}</span></button>
         <button className={section === 'analitik' ? 'nav-item active' : 'nav-item'} onClick={() => isPremium ? setSection('analitik') : setPlanOpen(true)}><BarChart3 size={17}/>Analitik {isPremium ? <span className="mini-pro">PRO</span> : <LockKeyhole className="nav-lock" size={13}/>}</button>
-        {isAdmin && <button className={section === 'admin' ? 'nav-item active' : 'nav-item'} onClick={() => setSection('admin')}><ShieldCheck size={17}/>Panel admin</button>}
-      </nav><div className="sidebar-spacer"/><div className={`plan-card ${isPremium ? 'plan-card-pro' : ''}`}><span className="plan-icon"><Sparkles size={17}/></span><div><strong>{isAdmin ? 'Akses admin' : isPremium ? 'Nota Pro' : 'Paket Gratis'}</strong><p>{isPremium ? 'Semua fitur terbuka' : `${remaining} transaksi tersisa bulan ini`}</p></div>{!isAdmin && <button aria-label={isPremium ? 'Kelola langganan Pro' : 'Lihat paket Pro'} onClick={() => setPlanOpen(true)}><ChevronDown size={16}/></button>}</div><AccountMenu placement="sidebar" name={(user.display_name || user.email?.split('@')[0] || 'Akun')} email={user.email ?? ''} onSignOut={signOut} /></aside>
+        
+      </nav><div className="sidebar-spacer"/><div className={`plan-card ${isPremium ? 'plan-card-pro' : ''}`}><span className="plan-icon"><Sparkles size={17}/></span><div><strong>{isPremium ? 'Nota Pro' : 'Paket Gratis'}</strong><p>{isPremium ? 'Semua fitur terbuka' : `${remaining} transaksi tersisa bulan ini`}</p></div><button aria-label={isPremium ? 'Kelola langganan Pro' : 'Lihat paket Pro'} onClick={() => setPlanOpen(true)}><ChevronDown size={16}/></button></div><AccountMenu placement="sidebar" name={(user.display_name || user.email?.split('@')[0] || 'Akun')} email={user.email ?? ''} onSignOut={signOut} /></aside>
       <section className="main-panel"><header className="topbar"><div><span className="eyebrow">RUANG KEUANGAN</span><span className="topbar-date">{new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}</span></div><div className="top-actions"><PresentationModeButton active={presentationMode} onToggle={() => setPresentationMode((active) => !active)}/><button className="icon-button" aria-label="Bantuan" onClick={() => setNotice('Pilih pemasukan atau pengeluaran untuk mulai mencatat.') }><CircleHelp size={18}/></button><AccountMenu placement="topbar" name={(user.display_name || user.email?.split('@')[0] || 'Akun')} email={user.email ?? ''} onSignOut={signOut} /></div></header>
         <div className="content-area">
           {notice && <div className="notice" role="status">{notice}<button aria-label="Tutup pemberitahuan" onClick={() => setNotice('')}><X size={16}/></button></div>}
@@ -311,7 +302,6 @@ export default function LedgerApp() {
           </>}
           {section === 'transaksi' && <><div className="page-heading"><div><span className="eyebrow">RIWAYAT KEUANGAN</span><h1>Semua catatan<span className="heading-period">.</span></h1><p>{transactions.length} transaksi tercatat</p></div><button className="primary-button" onClick={() => openForm('expense')}><Plus size={17}/> Catat baru</button></div><div className="filter-row"><div className="search-box"><Search size={16}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari kategori atau catatan" aria-label="Cari transaksi"/></div><button className={`filter-button ${filter === 'all' ? 'filter-active' : ''}`} onClick={() => setFilter('all')}><Filter size={15}/> Semua</button><button className={`filter-button ${filter === 'income' ? 'filter-active' : ''}`} onClick={() => setFilter('income')}>Pemasukan</button><button className={`filter-button ${filter === 'expense' ? 'filter-active' : ''}`} onClick={() => setFilter('expense')}>Pengeluaran</button>{isPremium && <button className="outline-button export-button" onClick={exportCsv}><Download size={15}/> Ekspor CSV</button>}</div><TransactionList items={visibleTransactions} onReceipt={(url) => { window.open(url, '_blank', 'noopener,noreferrer') }}/></>}
           {section === 'analitik' && <><div className="page-heading"><div><span className="eyebrow">WAWASAN KEUANGAN</span><h1>Analitik<span className="heading-period">.</span></h1><p>Pahami ke mana uangmu bergerak.</p></div><span className="pro-label"><Sparkles size={14}/> NOTA PRO</span></div><div className="analytics-layout"><article className="analytics-card"><h2>Ringkasan bulan ini</h2><p className="muted">Pemasukan dan pengeluaran</p><div className="chart-bars"><div className="chart-column"><span style={{ height: `${Math.max(12, totalIncome / Math.max(totalIncome, totalExpense, 1) * 100)}%` }}/><small>Pemasukan</small><strong>{currency(totalIncome)}</strong></div><div className="chart-column expense-column"><span style={{ height: `${Math.max(12, totalExpense / Math.max(totalIncome, totalExpense, 1) * 100)}%` }}/><small>Pengeluaran</small><strong>{currency(totalExpense)}</strong></div></div></article><article className="analytics-card"><h2>Kategori pengeluaran</h2><p className="muted">Bulan berjalan</p><div className="category-breakdown">{categories.expense.map((name) => { const total = thisMonth.filter((item) => item.kind === 'expense' && item.category === name).reduce((sum, item) => sum + Number(item.amount), 0); if (!total) return null; return <div className="category-line" key={name}><div><span>{name}</span><strong>{currency(total)}</strong></div><div className="category-track"><span style={{ width: `${Math.max(5, total / Math.max(totalExpense, 1) * 100)}%` }}/></div></div> })}{totalExpense === 0 && <div className="empty-state"><BarChart3 size={24}/><p>Catat pengeluaran untuk melihat rincian kategori.</p></div>}</div></article></div></>}
-          {section === 'admin' && isAdmin && <><div className="page-heading"><div><span className="eyebrow">PENGELOLAAN</span><h1>Panel admin<span className="heading-period">.</span></h1><p>Pantau catatan transaksi di seluruh aplikasi.</p></div><span className="pro-label"><ShieldCheck size={15}/> ADMIN</span></div><div className="admin-stats"><article className="metric-card"><div className="metric-head"><span>Total transaksi</span><BarChart3 size={18}/></div><strong>{transactions.length}</strong><small>Terlihat dalam 500 catatan terbaru</small></article><article className="metric-card"><div className="metric-head"><span>Pengguna terdaftar</span><Wallet size={18}/></div><strong>{Object.keys(profiles).length}</strong><small>Profil terdaftar di Nota</small></article></div><div className="admin-notice"><ShieldCheck size={18}/><p>Panel admin hanya terlihat untuk akun yang memiliki <code>app_metadata.role = admin</code>. Izin akses divalidasi ulang melalui RLS Supabase.</p></div><TransactionList items={transactions} adminNames={profiles} onReceipt={(url) => { window.open(url, '_blank', 'noopener,noreferrer') }}/></>}
         </div><footer className="app-footer"><span>NOTA — KEUANGAN YANG TERASA LEBIH RINGAN.</span></footer>
       </section>
       <nav className="mobile-nav" aria-label="Navigasi bawah"><button onClick={() => setSection('ringkasan')} className={section === 'ringkasan' ? 'mobile-active' : ''}><Home size={18}/>Ringkasan</button><button onClick={() => setSection('transaksi')} className={section === 'transaksi' ? 'mobile-active' : ''}><CalendarDays size={18}/>Catatan</button><button onClick={() => isPremium ? setSection('analitik') : setPlanOpen(true)}><BarChart3 size={18}/>Analitik</button><button onClick={() => openForm('expense')}><span className="mobile-add"><Plus size={19}/></span>Tambah</button></nav>
@@ -337,7 +327,7 @@ function PresentationModeButton({ active, onToggle }: { active: boolean; onToggl
   )
 }
 
-function TransactionList({ items, adminNames, onReceipt }: { items: Transaction[]; adminNames?: Record<string, string>; onReceipt: (path: string) => void }) {
+function TransactionList({ items, onReceipt }: { items: Transaction[]; onReceipt: (path: string) => void }) {
   if (!items.length) return <div className="empty-state transaction-empty"><div className="empty-illustration"><Wallet size={22}/></div><strong>Belum ada transaksi</strong><p>Catatan yang kamu tambahkan akan muncul di sini.</p></div>
-  return <div className="transaction-list">{items.map((item) => <article className="transaction-row" key={item.id}><span className={`transaction-icon ${item.kind === 'income' ? 'transaction-income' : 'transaction-expense'}`}>{item.kind === 'income' ? <ArrowDownLeft size={18}/> : <ArrowUpRight size={18}/>}</span><div className="transaction-info"><strong>{item.note || item.category}</strong><span>{item.category} <i/> {dateLabel(item.occurred_on)}{adminNames && <><i/> {adminNames[item.user_id] || `Akun ${item.user_id.slice(0, 6)}`}</>}</span></div><div className="transaction-amount"><strong className={item.kind === 'income' ? 'income-text' : ''}>{item.kind === 'income' ? '+' : '−'}{currency(Number(item.amount))}</strong><span>{item.kind === 'income' ? 'Pemasukan' : 'Pengeluaran'}</span></div>{item.receipt_url && <button className="receipt-button" title="Lihat bukti transaksi" aria-label="Lihat bukti transaksi" onClick={() => onReceipt(item.receipt_url!)}><FileImage size={17}/></button>}</article>)}</div>
+  return <div className="transaction-list">{items.map((item) => <article className="transaction-row" key={item.id}><span className={`transaction-icon ${item.kind === 'income' ? 'transaction-income' : 'transaction-expense'}`}>{item.kind === 'income' ? <ArrowDownLeft size={18}/> : <ArrowUpRight size={18}/>}</span><div className="transaction-info"><strong>{item.note || item.category}</strong><span>{item.category} <i/> {dateLabel(item.occurred_on)}</span></div><div className="transaction-amount"><strong className={item.kind === 'income' ? 'income-text' : ''}>{item.kind === 'income' ? '+' : '−'}{currency(Number(item.amount))}</strong><span>{item.kind === 'income' ? 'Pemasukan' : 'Pengeluaran'}</span></div>{item.receipt_url && <button className="receipt-button" title="Lihat bukti transaksi" aria-label="Lihat bukti transaksi" onClick={() => onReceipt(item.receipt_url!)}><FileImage size={17}/></button>}</article>)}</div>
 }

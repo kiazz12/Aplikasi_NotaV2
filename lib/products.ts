@@ -6,7 +6,7 @@ export const PRO_PLANS = {
     name: 'Nota Pro Bulanan',
     description: 'Akses Nota Pro dengan perpanjangan bulanan.',
     interval: 'month',
-    amount: 20_000,
+    amount: 25_000,
     currency: 'idr',
   },
   yearly: {

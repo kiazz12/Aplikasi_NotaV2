@@ -9,7 +9,7 @@ if (!url) {
 
 const sql = neon(url)
 
-async function upsertUser({ email, password, displayName, role }) {
+async function upsertUser({ email, password, displayName, role = 'user' }) {
   const passwordHash = await bcrypt.hash(password, 10)
   const rows = await sql`
     insert into users (email, password_hash, display_name, role)
@@ -24,35 +24,48 @@ async function upsertUser({ email, password, displayName, role }) {
 }
 
 async function upsertSubscription({ userId, plan, status }) {
-  const periodEnd = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
+  const periodEnd = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString()
   await sql`
-    insert into subscriptions (user_id, plan, status, provider, current_period_end, updated_at)
-    values (${userId}, ${plan}, ${status}, 'demo', ${periodEnd}, now())
+    insert into subscriptions (user_id, plan, status, provider, current_period_end, cancel_at_period_end, updated_at)
+    values (${userId}, ${plan}, ${status}, 'demo', ${periodEnd}, false, now())
     on conflict (user_id) do update set
       plan = excluded.plan,
       status = excluded.status,
       provider = excluded.provider,
       current_period_end = excluded.current_period_end,
+      cancel_at_period_end = false,
       updated_at = now()
   `
 }
 
+async function clearSubscription(userId) {
+  await sql`delete from subscriptions where user_id = ${userId}`
+}
+
+const password = 'demo12345'
+
 const pro = await upsertUser({
   email: 'pro@nota.demo',
-  password: 'demo12345',
-  displayName: 'Demo Pro',
-  role: 'user',
+  password,
+  displayName: 'Akun Demo Pro',
 })
 await upsertSubscription({ userId: pro.id, plan: 'pro', status: 'active' })
 
 const free = await upsertUser({
   email: 'free@nota.demo',
-  password: 'demo12345',
-  displayName: 'Demo Free',
-  role: 'user',
+  password,
+  displayName: 'Akun Demo Free',
 })
-await sql`delete from subscriptions where user_id = ${free.id}`
+await clearSubscription(free.id)
 
-console.log('Seed selesai:')
-console.log('- Pro : pro@nota.demo / demo12345')
-console.log('- Free: free@nota.demo / demo12345')
+// Hapus akun demo premium lama jika ada (tidak dipakai lagi)
+const oldPremium = await sql`select id from users where email = ${'premium@nota.demo'} limit 1`
+if (oldPremium[0]?.id) {
+  await clearSubscription(oldPremium[0].id)
+  await sql`delete from users where id = ${oldPremium[0].id}`
+}
+
+console.log('Seed selesai.')
+console.log('Akun demo:')
+console.log(`- Pro  : pro@nota.demo / ${password}`)
+console.log(`- Free : free@nota.demo / ${password}`)

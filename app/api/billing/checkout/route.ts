@@ -11,9 +11,6 @@ export async function POST(request: Request) {
 
   const user = await getSessionUser()
   if (!user) return NextResponse.json({ error: 'Masuk ke akun terlebih dahulu.' }, { status: 401 })
-  if (user.role === 'admin') {
-    return NextResponse.json({ error: 'Akun admin sudah memiliki akses tanpa batas.' }, { status: 403 })
-  }
 
   let body: { planId?: string; idempotencyKey?: string }
   try {
